@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мини-прогноз месяца по дате рождения</title>
+  <style>
+    :root {
+      --pink: #e9a9b8;
+      --pink-dark: #c98294;
+      --chocolate: #4a2f26;
+      --beige: #f7efe6;
+      --beige-deep: #ead8c6;
+      --gold: #c89b4f;
+      --white: #fffaf6;
+      --text: #3a2823;
+      --error: #b64b4b;
+      --shadow: 0 18px 45px rgba(74, 47, 38, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Georgia, 'Times New Roman', serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(233, 169, 184, 0.35), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(200, 155, 79, 0.22), transparent 30%),
+        linear-gradient(135deg, #fff8f0 0%, #f1dfce 100%);
+      min-height: 100vh;
+      padding: 22px;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 28px 12px 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 8px 14px;
+      border: 1px solid rgba(200, 155, 79, 0.55);
+      border-radius: 999px;
+      color: var(--chocolate);
+      background: rgba(255, 250, 246, 0.72);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 6vw, 54px);
+      line-height: 1.05;
+      color: var(--chocolate);
+      font-weight: 700;
+    }
+
+    .subtitle {
+      max-width: 620px;
+      margin: 14px auto 0;
+      font-size: 17px;
+      line-height: 1.55;
+      color: rgba(58, 40, 35, 0.82);
+      font-family: Arial, sans-serif;
+    }
+
+    .card {
+      background: rgba(255, 250, 246, 0.88);
+      border: 1px solid rgba(200, 155, 79, 0.25);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 26px;
+      backdrop-filter: blur(10px);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    label {
+      display: block;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--chocolate);
+      margin-bottom: 8px;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid rgba(74, 47, 38, 0.18);
+      border-radius: 18px;
+      padding: 15px 16px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      font-size: 16px;
+      font-family: Arial, sans-serif;
+      transition: 0.2s ease;
+    }
+
+    input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px rgba(200, 155, 79, 0.12);
+    }
+
+    .hint {
+      margin-top: 7px;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      color: rgba(58, 40, 35, 0.58);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 22px;
+      border: none;
+      border-radius: 20px;
+      padding: 17px 18px;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--chocolate), #7a4a3d 48%, var(--pink-dark));
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      font-family: Arial, sans-serif;
+      box-shadow: 0 14px 30px rgba(74, 47, 38, 0.26);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 34px rgba(74, 47, 38, 0.30);
+    }
+
+    .error {
+      display: none;
+      margin-top: 16px;
+      padding: 13px 15px;
+      border-radius: 16px;
+      color: var(--error);
+      background: rgba(182, 75, 75, 0.09);
+      border: 1px solid rgba(182, 75, 75, 0.18);
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .result {
+      display: none;
+      margin-top: 22px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .numbers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .number-box {
+      padding: 16px 12px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #fff, #fbf1e7);
+      border: 1px solid rgba(200, 155, 79, 0.22);
+      text-align: center;
+    }
+
+    .number-box span {
+      display: block;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.3;
+      color: rgba(58, 40, 35, 0.62);
+      margin-bottom: 7px;
+    }
+
+    .number-box strong {
+      display: block;
+      font-size: 32px;
+      color: var(--chocolate);
+    }
+
+    .arcana-card {
+      border-radius: 24px;
+      padding: 22px;
+      background:
+        linear-gradient(135deg, rgba(233, 169, 184, 0.18), rgba(200, 155, 79, 0.15)),
+        #fffaf6;
+      border: 1px solid rgba(200, 155, 79, 0.26);
+    }
+
+    .arcana-title {
+      margin: 0 0 10px;
+      font-size: 28px;
+      color: var(--chocolate);
+    }
+
+    .description {
+      margin: 0 0 18px;
+      font-family: Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      color: rgba(58, 40, 35, 0.82);
+    }
+
+    .sections {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .section {
+      padding: 15px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(74, 47, 38, 0.08);
+      font-family: Arial, sans-serif;
+    }
+
+    .section h3 {
+      margin: 0 0 7px;
+      font-size: 14px;
+      color: var(--chocolate);
+    }
+
+    .section p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: rgba(58, 40, 35, 0.78);
+    }
+
+    .phrase {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(200, 155, 79, 0.13);
+      border: 1px solid rgba(200, 155, 79, 0.22);
+      font-size: 18px;
+      line-height: 1.45;
+      color: var(--chocolate);
+      text-align: center;
+    }
+
+    .cta {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 22px;
+      background: #fff;
+      border: 1px solid rgba(233, 169, 184, 0.42);
+      font-family: Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .cta strong {
+      color: var(--chocolate);
+    }
+
+    .footer-note {
+      max-width: 720px;
+      margin: 18px auto 0;
+      text-align: center;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.55;
+      color: rgba(58, 40, 35, 0.62);
+    }
+
+    @media (max-width: 680px) {
+      body {
+        padding: 14px;
+      }
+
+      .hero {
+        padding-top: 18px;
+      }
+
+      .card {
+        padding: 18px;
+        border-radius: 24px;
+      }
+
+      .form-grid,
+      .numbers,
+      .sections {
+        grid-template-columns: 1fr;
+      }
+
+      .number-box strong {
+        font-size: 28px;
+      }
+
+      .arcana-title {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="badge">Личная прогностика</div>
+      <h1>Мини-прогноз месяца по дате рождения</h1>
+      <p class="subtitle">Введите дату рождения и месяц прогноза, чтобы увидеть энергию периода, сильные стороны месяца и главный совет.</p>
+    </section>
+
+    <section class="card">
+      <div class="form-grid">
+        <div>
+          <label for="birthDate">Дата рождения</label>
+          <input id="birthDate" type="text" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" />
+          <div class="hint">Например: 11.12.1985</div>
+        </div>
+        <div>
+          <label for="forecastDate">Месяц и год прогноза</label>
+          <input id="forecastDate" type="text" inputmode="numeric" placeholder="ММ.ГГГГ" maxlength="7" />
+          <div class="hint">Например: 06.2026</div>
+        </div>
+      </div>
+
+      <button id="calculateBtn" type="button">Рассчитать прогноз</button>
+      <div id="errorBox" class="error"></div>
+
+      <section id="result" class="result">
+        <div class="numbers">
+          <div class="number-box">
+            <span>Код личности</span>
+            <strong id="personalityCode">—</strong>
+          </div>
+          <div class="number-box">
+            <span>Энергия месяца</span>
+            <strong id="monthEnergy">—</strong>
+          </div>
+          <div class="number-box">
+            <span>Личный прогноз</span>
+            <strong id="personalForecast">—</strong>
+          </div>
+        </div>
+
+        <div class="arcana-card">
+          <h2 id="arcanaTitle" class="arcana-title">—</h2>
+          <p id="arcanaDescription" class="description"></p>
+
+          <div class="sections">
+            <div class="section">
+              <h3>Плюсы месяца</h3>
+              <p id="pros"></p>
+            </div>
+            <div class="section">
+              <h3>Минусы месяца</h3>
+              <p id="cons"></p>
+            </div>
+            <div class="section">
+              <h3>Совет</h3>
+              <p id="advice"></p>
+            </div>
+            <div class="section">
+              <h3>Что нельзя делать</h3>
+              <p id="avoid"></p>
+            </div>
+          </div>
+
+          <div id="phrase" class="phrase"></div>
+        </div>
+
+        <div class="cta">
+          Хочешь глубже понять свои энергии, предназначение и деньги по дате рождения? Напиши мне в Telegram: <strong>@Juliya_Andreeva_Matrica</strong>
+        </div>
+      </section>
+    </section>
+
+    <p class="footer-note">Мини-калькулятор создан для знакомства с личной прогностикой. Полный разбор всегда глубже и учитывает больше слоёв матрицы.</p>
+  </main>
+
+  <script>
+    const arcana = {
+      1: { name: '1 Маг', description: 'Период инициативы, личной силы и запуска новых процессов. Месяц просит действовать самостоятельно и не ждать разрешения со стороны.', pros: 'Идеи, быстрый старт, уверенность, новые предложения, ощущение контроля.', cons: 'Спешка, давление на других, желание всё доказать через силу.', advice: 'Выбирайте один главный фокус и направьте туда энергию.', avoid: 'Не распыляйтесь и не начинайте десять дел одновременно.', phrase: 'Я могу начать с того, что уже есть в моих руках.' },
+      2: { name: '2 Жрица', description: 'Месяц внутреннего знания, наблюдения и тонкой настройки. Ответы приходят не через суету, а через тишину и внимательность.', pros: 'Интуиция, глубокое понимание, обучение, знаки, женская мудрость.', cons: 'Закрытость, сомнения, пассивность, уход в молчание.', advice: 'Слушайте себя и проверяйте информацию перед решением.', avoid: 'Не принимайте важные решения из тревоги или чужого давления.', phrase: 'Мои ответы приходят, когда я перестаю шуметь внутри.' },
+      3: { name: '3 Императрица', description: 'Период роста, красоты, денег и проявленности. Хороший месяц для заботы о себе, творческих проектов и усиления ценности.', pros: 'Финансовые возможности, привлекательность, творчество, поддержка, ресурс.', cons: 'Лень, излишние траты, желание только получать, но не действовать.', advice: 'Усильте то, что уже приносит удовольствие и результат.', avoid: 'Не обесценивайте свои таланты и не соглашайтесь на минимум.', phrase: 'Моя ценность растёт, когда я разрешаю себе проявляться.' },
+      4: { name: '4 Император', description: 'Месяц структуры, ответственности и взрослых решений. Период помогает навести порядок в делах, деньгах и планах.', pros: 'Стабильность, дисциплина, опора, управление, чёткие границы.', cons: 'Жёсткость, контроль, упрямство, страх делегировать.', advice: 'Составьте план и закрепите его конкретными действиями.', avoid: 'Не пытайтесь контролировать всё и всех.', phrase: 'Я создаю опору через порядок и ясные решения.' },
+      5: { name: '5 Иерофант', description: 'Период знаний, наставничества и честного выбора ценностей. Месяц может вывести к учителю, обучению или важной системе.', pros: 'Обучение, поддержка, экспертность, традиции, доверие.', cons: 'Назидательность, зависимость от авторитетов, страх идти своим путём.', advice: 'Берите знания, но адаптируйте их под свою жизнь.', avoid: 'Не становитесь удобными ради одобрения.', phrase: 'Я выбираю знания, которые делают меня сильнее.' },
+      6: { name: '6 Влюблённые', description: 'Месяц выбора, отношений и честности с собой. На первый план выходят желания, партнёрство и умение выбирать сердцем, но без иллюзий.', pros: 'Романтика, сотрудничество, красота, новые симпатии, важные решения.', cons: 'Метания, зависимость от мнения, идеализация людей.', advice: 'Спросите себя, чего хотите именно вы, а не что от вас ждут.', avoid: 'Не выбирайте из страха остаться без поддержки.', phrase: 'Мой выбор становится сильным, когда я честна с собой.' },
+      7: { name: '7 Колесница', description: 'Период движения, рывка и победы через дисциплину. Месяц помогает продвинуться, если есть цель и внутренний собранный фокус.', pros: 'Прорыв, поездки, активность, смелость, продвижение.', cons: 'Конфликты, гонка, нетерпение, желание победить любой ценой.', advice: 'Действуйте быстро, но не теряйте управление.', avoid: 'Не спорьте там, где можно просто двигаться дальше.', phrase: 'Я управляю движением, а не бегу за хаосом.' },
+      8: { name: '8 Справедливость', description: 'Месяц баланса, решений, документов и последствий прошлых действий. Всё становится честнее и прозрачнее.', pros: 'Ясность, порядок, честные договорённости, восстановление баланса.', cons: 'Критичность, холодность, юридические или финансовые напряжения.', advice: 'Проверьте договорённости, цифры, обязательства и границы.', avoid: 'Не уходите от ответственности и не играйте в несправедливость.', phrase: 'Я выбираю честность, потому что она возвращает мне силу.' },
+      9: { name: '9 Отшельник', description: 'Период глубины, анализа и внутренней перезагрузки. Месяц подходит для учёбы, уединения и честного взгляда на свой путь.', pros: 'Мудрость, концентрация, самоанализ, экспертность, спокойствие.', cons: 'Изоляция, холодность, сомнения, ощущение одиночества.', advice: 'Замедлитесь и отделите свои желания от чужого шума.', avoid: 'Не закрывайтесь от мира полностью.', phrase: 'Я слышу себя, когда перестаю жить чужим темпом.' },
+      10: { name: '10 Колесо Фортуны', description: 'Месяц перемен, циклов и неожиданных поворотов. Важно быть гибкой и видеть возможности там, где планы меняются.', pros: 'Шанс, удача, новые обстоятельства, обновление, движение.', cons: 'Нестабильность, зависимость от случая, эмоциональные качели.', advice: 'Держите фокус на возможностях, а не на страхе перемен.', avoid: 'Не цепляйтесь за старый сценарий, если жизнь уже предлагает новый.', phrase: 'Я умею видеть шанс даже в повороте событий.' },
+      11: { name: '11 Сила', description: 'Период внутренней мощности, страсти и уверенности. Месяц проверяет умение управлять энергией, а не подавлять её.', pros: 'Харизма, смелость, сексуальность, энергия, влияние.', cons: 'Раздражительность, борьба, давление, эмоциональные вспышки.', advice: 'Направьте силу в тело, дело и конкретный результат.', avoid: 'Не доказывайте свою силу через конфликт.', phrase: 'Моя сила спокойна, когда я знаю свою ценность.' },
+      12: { name: '12 Повешенный', description: 'Месяц паузы, переосмысления и смены взгляда. Может казаться, что всё замедлилось, но внутри идёт важная перестройка.', pros: 'Новый взгляд, глубина, принятие, освобождение от старого контроля.', cons: 'Зависание, жалость к себе, ощущение жертвы, прокрастинация.', advice: 'Посмотрите на ситуацию под другим углом и не форсируйте.', avoid: 'Не превращайте паузу в отказ от жизни.', phrase: 'Пауза не останавливает меня, она возвращает мне зрение.' },
+      13: { name: '13 Смерть', description: 'Период завершения, очищения и сильного обновления. Месяц убирает лишнее, чтобы освободить место для нового.', pros: 'Трансформация, освобождение, решимость, новый этап.', cons: 'Страх перемен, резкость, потеря опоры, сопротивление.', advice: 'Закрывайте то, что давно себя исчерпало.', avoid: 'Не держитесь за старое только потому, что оно привычное.', phrase: 'Я отпускаю то, что больше не ведёт меня вперёд.' },
+      14: { name: '14 Умеренность', description: 'Месяц восстановления, баланса и мягкой настройки процессов. Хороший период для исцеления, режима и спокойного движения.', pros: 'Гармония, стабильный рост, восстановление, терпение, бережность.', cons: 'Медлительность, откладывание, страх ускориться, пресность.', advice: 'Выберите ритм, который можно выдержать долго.', avoid: 'Не уходите в крайности и эмоциональные качели.', phrase: 'Я расту спокойно, но уверенно.' },
+      15: { name: '15 Дьявол', description: 'Период денег, желаний, искушений и личной власти. Месяц показывает, где вы зависите, а где можете управлять ресурсом.', pros: 'Деньги, магнетизм, влияние, страсть, сильные желания.', cons: 'Зависимости, манипуляции, кредиты, ревность, токсичные связи.', advice: 'Честно посмотрите, что вами управляет.', avoid: 'Не продавайте себя за быстрый кайф или чужое одобрение.', phrase: 'Я управляю своими желаниями, а не отдаю им власть.' },
+      16: { name: '16 Башня', description: 'Месяц разрушения старых конструкций и резкой честности. Он убирает иллюзии и показывает, где фундамент был слабым.', pros: 'Освобождение, правда, прорыв, очищение пространства, смелые решения.', cons: 'Резкие конфликты, поломки, стресс, разрушение планов.', advice: 'Не цепляйтесь за то, что уже трещит.', avoid: 'Не игнорируйте сигналы и не стройте на слабом фундаменте.', phrase: 'Я выбираю правду, даже если она меняет мои планы.' },
+      17: { name: '17 Звезда', description: 'Период вдохновения, публичности и веры в будущее. Месяц помогает мечтать, проявляться и привлекать внимание.', pros: 'Вдохновение, медийность, лёгкость, надежда, красивые идеи.', cons: 'Иллюзии, ожидание чуда, расфокус, жизнь только мечтами.', advice: 'Превратите вдохновение в конкретный шаг.', avoid: 'Не ждите идеального момента, чтобы проявиться.', phrase: 'Моя мечта становится ближе, когда я делаю шаг.' },
+      18: { name: '18 Луна', description: 'Месяц чувств, подсознания, страхов и интуиции. Важно не путать внутренний сигнал с тревожной фантазией.', pros: 'Интуиция, творчество, глубина, сны, тонкое чувствование.', cons: 'Тревога, иллюзии, самообман, эмоциональные качели.', advice: 'Проверяйте факты и не принимайте решения в пике эмоций.', avoid: 'Не кормите страхи догадками и чужими историями.', phrase: 'Я вижу реальность яснее, когда не верю каждому страху.' },
+      19: { name: '19 Солнце', description: 'Период радости, признания, тепла и проявленности. Месяц подходит для личного бренда, семьи, творчества и роста уверенности.', pros: 'Успех, внимание, радость, дети, любовь, яркость.', cons: 'Эгоцентризм, завышенные ожидания, выгорание от постоянной активности.', advice: 'Покажите себя и не прячьте результат.', avoid: 'Не пытайтесь быть идеальной, чтобы заслужить любовь.', phrase: 'Я разрешаю себе светить без чувства вины.' },
+      20: { name: '20 Суд', description: 'Месяц пробуждения, родовых тем и важных решений. Может возвращать старые вопросы, чтобы вы наконец поставили точку.', pros: 'Осознания, второй шанс, родовая поддержка, важные выводы.', cons: 'Самокритика, вина, возвращение прошлого, тяжёлые разговоры.', advice: 'Закрывайте старые истории взросло и честно.', avoid: 'Не живите в позиции вины или вечного долга.', phrase: 'Я имею право выбрать новый сценарий.' },
+      21: { name: '21 Мир', description: 'Период завершения цикла, расширения и выхода на новый уровень. Месяц помогает собрать результат и увидеть общую картину.', pros: 'Завершение, путешествия, масштаб, признание, новые горизонты.', cons: 'Распыление, усталость от большого объёма, страх финального шага.', advice: 'Доведите важное до завершения и зафиксируйте результат.', avoid: 'Не бросайте проект на последнем этапе.', phrase: 'Я завершаю цикл и открываю себе больше пространства.' },
+      22: { name: '22 Шут', description: 'Период свободы, экспериментов и нового опыта. Месяц просит легче относиться к переменам, но не терять связь с реальностью.', pros: 'Лёгкость, новые идеи, спонтанность, путешествия, свежий старт.', cons: 'Хаос, инфантильность, безответственность, бегство от обязательств.', advice: 'Пробуйте новое, но оставляйте себе опору.', avoid: 'Не принимайте серьёзные решения на одном импульсе.', phrase: 'Я открыта новому, но остаюсь в контакте с собой.' }
+    };
+
+    const birthInput = document.getElementById('birthDate');
+    const forecastInput = document.getElementById('forecastDate');
+    const calculateBtn = document.getElementById('calculateBtn');
+    const errorBox = document.getElementById('errorBox');
+    const result = document.getElementById('result');
+
+    birthInput.addEventListener('input', function () {
+      this.value = formatDateInput(this.value, 8);
+    });
+
+    forecastInput.addEventListener('input', function () {
+      this.value = formatDateInput(this.value, 6);
+    });
+
+    calculateBtn.addEventListener('click', calculateForecast);
+
+    function formatDateInput(value, maxDigits) {
+      const digits = value.replace(/\D/g, '').slice(0, maxDigits);
+
+      if (maxDigits === 8) {
+        if (digits.length <= 2) return digits;
+        if (digits.length <= 4) return digits.slice(0, 2) + '.' + digits.slice(2);
+        return digits.slice(0, 2) + '.' + digits.slice(2, 4) + '.' + digits.slice(4);
+      }
+
+      if (digits.length <= 2) return digits;
+      return digits.slice(0, 2) + '.' + digits.slice(2);
+    }
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.style.display = 'block';
+      result.style.display = 'none';
+    }
+
+    function clearError() {
+      errorBox.textContent = '';
+      errorBox.style.display = 'none';
+    }
+
+    function reduceArcana(num) {
+      while (num > 22) {
+        num = String(num)
+          .split('')
+          .reduce((sum, digit) => sum + Number(digit), 0);
+      }
+
+      return num === 0 ? 22 : num;
+    }
+
+    function sumDigits(value) {
+      return String(value)
+        .replace(/\D/g, '')
+        .split('')
+        .reduce((sum, digit) => sum + Number(digit), 0);
+    }
+
+    function isValidBirthDate(value) {
+      const match = value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+      if (!match) return false;
+
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+      const date = new Date(year, month - 1, day);
+
+      return date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day &&
+        year >= 1900 &&
+        year <= 2100;
+    }
+
+    function isValidForecastDate(value) {
+      const match = value.match(/^(\d{2})\.(\d{4})$/);
+      if (!match) return false;
+
+      const month = Number(match[1]);
+      const year = Number(match[2]);
+
+      return month >= 1 && month <= 12 && year >= 1900 && year <= 2100;
+    }
+
+    function calculatePersonalityCode(birthDate) {
+      return reduceArcana(sumDigits(birthDate));
+    }
+
+    function calculateYearEnergy(year) {
+      return reduceArcana(sumDigits(year));
+    }
+
+    function calculateMonthEnergy(month, year) {
+      const yearEnergy = calculateYearEnergy(year);
+      return reduceArcana(month + yearEnergy);
+    }
+
+    function calculateForecast() {
+      const birthDate = birthInput.value.trim();
+      const forecastDate = forecastInput.value.trim();
+
+      if (!birthDate || !forecastDate) {
+        showError('Заполните дату рождения и месяц прогноза.');
+        return;
+      }
+
+      if (!isValidBirthDate(birthDate)) {
+        showError('Проверьте дату рождения. Введите её в формате ДД.ММ.ГГГГ, например 11.12.1985.');
+        return;
+      }
+
+      if (!isValidForecastDate(forecastDate)) {
+        showError('Проверьте месяц и год прогноза. Введите в формате ММ.ГГГГ, например 06.2026.');
+        return;
+      }
+
+      clearError();
+
+      const [forecastMonth, forecastYear] = forecastDate.split('.').map(Number);
+      const personalityCode = calculatePersonalityCode(birthDate);
+      const monthEnergy = calculateMonthEnergy(forecastMonth, forecastYear);
+      const personalForecast = reduceArcana(personalityCode + monthEnergy);
+      const data = arcana[personalForecast];
+
+      document.getElementById('personalityCode').textContent = personalityCode;
+      document.getElementById('monthEnergy').textContent = monthEnergy;
+      document.getElementById('personalForecast').textContent = personalForecast;
+      document.getElementById('arcanaTitle').textContent = data.name;
+      document.getElementById('arcanaDescription').textContent = data.description;
+      document.getElementById('pros').textContent = data.pros;
+      document.getElementById('cons').textContent = data.cons;
+      document.getElementById('advice').textContent = data.advice;
+      document.getElementById('avoid').textContent = data.avoid;
+      document.getElementById('phrase').textContent = 'Фраза месяца: «' + data.phrase + '»';
+
+      result.style.display = 'block';
+      result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  </script>
+</body>
+</html>
